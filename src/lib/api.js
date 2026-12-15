@@ -119,9 +119,11 @@ export const adminApi = {
     return select(q);
   },
   user: (id) => select(supabase.from('profiles').select('*').eq('id', id).maybeSingle()),
+  signupsSince: (since) => select(supabase.from('profiles').select('created_at').gte('created_at', since)),
   userCards: (id) => select(supabase.from('cards').select('*').eq('user_id', id).order('created_at', { ascending: false })),
-  transactions: ({ userId, type, reference, limit = 100 } = {}) => {
+  transactions: ({ userId, type, reference, since, limit = 100 } = {}) => {
     let q = supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(limit);
+    if (since) q = q.gte('created_at', since);
     if (userId) q = q.eq('user_id', userId);
     if (type) q = q.eq('type', type);
     if (reference) q = q.ilike('reference', `%${reference.trim()}%`);

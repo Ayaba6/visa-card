@@ -31,7 +31,39 @@ export function TxTable({ rows, loading, showUser = true }) {
   if (!rows?.length) return <p className="text-sm text-slate-400 text-center py-10">Aucune opération</p>;
 
   return (
-    <div className="overflow-x-auto">
+    <>
+      {/* Mobile : une carte par opération */}
+      <ul className="md:hidden divide-y divide-slate-50">
+        {rows.map((tx) => {
+          const d = describeTx(tx);
+          return (
+            <li key={tx.id} className="px-4 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-slate-900 truncate">{d.title}</span>
+                  <span className="block text-xs text-slate-400">
+                    {shortDate(tx.created_at)} · {time(tx.created_at)} · <span className="font-mono">{tx.reference}</span>
+                  </span>
+                </span>
+                <span className={`text-sm font-bold tabular-nums whitespace-nowrap ${d.tone === 'credit' ? 'text-emerald-600' : 'text-slate-900'}`}>
+                  {d.sign}
+                  {d.amount}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 mt-1.5">
+                <Badge value={tx.status} />
+                {Number(tx.fee_fcfa) > 0 && <span className="text-xs text-slate-400">Frais {fcfa(tx.fee_fcfa)}</span>}
+                {showUser && (
+                  <Link to={`/admin/users/${tx.user_id}`} className="ml-auto text-xs font-semibold text-emerald-700">
+                    Voir le client
+                  </Link>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="hidden md:block overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wider text-slate-400 border-b border-slate-100">
@@ -85,7 +117,8 @@ export function TxTable({ rows, loading, showUser = true }) {
           })}
         </tbody>
       </table>
-    </div>
+      </div>
+    </>
   );
 }
 
