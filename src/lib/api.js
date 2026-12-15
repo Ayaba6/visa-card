@@ -29,6 +29,22 @@ async function rpc(name, params = {}) {
   return data;
 }
 
+/** Appelle la fonction serveur « payments » (Mobile Money réel via Monerails). */
+async function payments(body) {
+  const { data, error } = await supabase.functions.invoke('payments', { body });
+  if (error) {
+    let message = error.message;
+    try {
+      message = (await error.context.json()).error || message;
+    } catch {
+      /* réponse sans JSON : on garde le message générique */
+    }
+    throw new Error(humanError({ message }));
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
 async function select(query) {
   const { data, error } = await query;
   if (error) throw new Error(humanError(error));
@@ -71,6 +87,15 @@ export const api = {
     rpc('wallet_deposit', { p_amount: Math.round(amount), p_operator: operator, p_phone: phone }),
   withdraw: (amount, operator, phone, pin) =>
     rpc('wallet_withdraw', { p_amount: Math.round(amount), p_operator: operator, p_phone: phone, p_pin: pin }),
+  // Mobile Money réel (Monerails), quand app_settings.payment_provider = 'MONERAILS'
+  startDeposit: (amount, operator, phone) => payments({ action: 'deposit', amount: Math.round(amount), operator, phone }),
+  confirmDepositOtp: (transactionId, otp) => payments({ action: 'deposit_otp', transaction_id: transactionId, otp }),
+  refreshPayment: (transactionId) => payments({ action: 'refresh', transaction_id: transactionId }),
+  startWithdraw: (amount, operator, phone, pin) =>
+    payments({ action: 'withdraw', amount: Math.round(amount), operator, phone, pin }),
+  transactionStatus: async (id) =>
+    (await select(supabase.from('transactions').select('status').eq('id', id).single())).status,
+
   lookupRecipient: (phone) => rpc('lookup_recipient', { p_phone: phone }),
   transfer: (phone, amount, note, pin) =>
     rpc('wallet_transfer', { p_phone: phone, p_amount: Math.round(amount), p_note: note, p_pin: pin }),

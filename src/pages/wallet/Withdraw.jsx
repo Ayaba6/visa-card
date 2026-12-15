@@ -33,14 +33,16 @@ export default function Withdraw() {
 
   const submit = async () => {
     setError('');
+    const real = settings?.payment_provider === 'MONERAILS';
     const res = await confirmWithPin({
       title: `Retirer ${fcfa(value)}`,
       subtitle: `vers ${operator} · +226 ${phone}`,
-      action: (pin) => api.withdraw(value, operator, phone, pin),
+      action: (pin) => (real ? api.startWithdraw(value, operator, phone, pin) : api.withdraw(value, operator, phone, pin)),
     });
     if (res.ok) {
       await refreshProfile();
-      toast.success('Retrait effectué');
+      // Versement réel : l'opérateur peut mettre quelques instants ; le client est notifié du résultat
+      toast.success(real && res.result?.status !== 'succeeded' ? 'Retrait en cours : vous serez notifié à l’arrivée' : 'Retrait effectué');
       navigate('/', { replace: true });
     } else if (res.error) {
       setError(res.error);

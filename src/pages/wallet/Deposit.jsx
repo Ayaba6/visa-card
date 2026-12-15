@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AmountChips, Button, Notice, PhoneField } from '../../components/ui';
 import { AmountInput, FormPage, OperatorPicker, Section } from './shared';
+import DepositPending from './DepositPending';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/Overlays';
 import { api } from '../../lib/api';
@@ -17,15 +18,23 @@ export default function Deposit() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const [pending, setPending] = useState(null); // dépôt réel en attente de validation sur le téléphone
+
   const value = Number(amount) || 0;
   const min = settings?.min_deposit_fcfa ?? 500;
   const max = settings?.max_deposit_fcfa ?? 2000000;
   const valid = value >= min && value <= max && phone.length === 8;
+  const real = settings?.payment_provider === 'MONERAILS';
 
   const submit = async () => {
     setLoading(true);
     setError('');
     try {
+      if (real) {
+        setPending(await api.startDeposit(value, operator, phone));
+        setLoading(false);
+        return;
+      }
       await api.deposit(value, operator, phone);
       await refreshProfile();
       toast.success(`${fcfa(value)} ajoutés à votre solde`);
@@ -35,6 +44,14 @@ export default function Deposit() {
       setLoading(false);
     }
   };
+
+  if (pending) {
+    return (
+      <FormPage title="Déposer de l'argent">
+        <DepositPending deposit={pending} amount={value} operator={operator} onRetry={() => setPending(null)} />
+      </FormPage>
+    );
+  }
 
   return (
     <FormPage
@@ -64,7 +81,7 @@ export default function Deposit() {
       </Section>
 
       <div className="mt-5 space-y-3">
-        {settings?.simulation_mode ? (
+        {settings?.simulation_mode && !real ? (
           <Notice tone="warning">
             Mode démo : le dépôt est crédité immédiatement, sans paiement réel. En production, l'utilisateur
             validera la demande sur son téléphone ({operator}).
