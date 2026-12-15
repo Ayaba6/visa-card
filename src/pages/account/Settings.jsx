@@ -12,6 +12,7 @@ import {
   ChevronRight,
   ShieldAlert,
   Smartphone,
+  ShieldCheck,
 } from 'lucide-react';
 import InstallSheet from '../../components/InstallSheet';
 import { useInstallPrompt } from '../../lib/pwa';
@@ -105,7 +106,8 @@ export default function Settings() {
 
         <Group title="Aide">
           <Item icon={HelpCircle} label="Centre d'aide" onClick={() => setSheet('help')} />
-          <Item icon={FileText} label="Conditions d'utilisation" onClick={() => setSheet('terms')} />
+          <Item icon={FileText} label="Conditions d'utilisation" onClick={() => navigate('/legal/cgu')} />
+          <Item icon={ShieldCheck} label="Confidentialité et mentions légales" onClick={() => navigate('/legal/confidentialite')} />
         </Group>
 
         <div className="mt-5 bg-white rounded-3xl border border-slate-100 overflow-hidden">
@@ -136,12 +138,6 @@ export default function Settings() {
         </div>
       </Sheet>
 
-      <Sheet open={sheet === 'terms'} onClose={() => setSheet(null)} title="Conditions d'utilisation">
-        <p className="text-sm text-slate-600">
-          Les conditions générales d'utilisation de Kodapay seront publiées ici. Rédigez-les avec un juriste avant la
-          mise en production.
-        </p>
-      </Sheet>
     </>
   );
 }

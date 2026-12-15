@@ -262,8 +262,16 @@ export default function Register() {
                   className="mt-0.5 w-5 h-5 accent-emerald-600 shrink-0"
                 />
                 <span className="text-sm text-slate-600 leading-relaxed">
-                  J’accepte les <span className="font-semibold text-slate-900">conditions d’utilisation</span> et la{' '}
-                  <span className="font-semibold text-slate-900">politique de confidentialité</span> de Kodapay.
+                  {/* Nouvel onglet : le formulaire en cours n'est pas perdu */}
+                  J’accepte les{' '}
+                  <a href="/legal/cgu" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 underline underline-offset-2">
+                    conditions d’utilisation
+                  </a>{' '}
+                  et la{' '}
+                  <a href="/legal/confidentialite" target="_blank" rel="noreferrer" className="font-semibold text-emerald-700 underline underline-offset-2">
+                    politique de confidentialité
+                  </a>{' '}
+                  de Kodapay.
                 </span>
               </label>
               {errors.accept && <p className="text-xs text-rose-600 mt-1.5">{errors.accept}</p>}

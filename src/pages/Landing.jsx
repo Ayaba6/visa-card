@@ -299,9 +299,10 @@ export default function Landing() {
             <Logo size="text-lg" />
             <span>· un service de Kodalink, Burkina Faso</span>
           </div>
-          <div className="flex gap-6">
-            <Link to="/login" className="hover:text-emerald-700">Connexion</Link>
-            <Link to="/register" className="hover:text-emerald-700">Inscription</Link>
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+            <Link to="/legal/cgu" className="hover:text-emerald-700">Conditions d’utilisation</Link>
+            <Link to="/legal/confidentialite" className="hover:text-emerald-700">Confidentialité</Link>
+            <Link to="/legal/mentions" className="hover:text-emerald-700">Mentions légales</Link>
           </div>
           <span>© {new Date().getFullYear()} Kodalink</span>
         </div>

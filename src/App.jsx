@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PinPromptProvider, ToastProvider } from './context/Overlays';
 import AppShell from './components/AppShell';
@@ -34,6 +34,7 @@ const Settings = lazy(() => import('./pages/account/Settings'));
 const Profile = lazy(() => import('./pages/account/Profile'));
 const ChangePin = lazy(() => import('./pages/account/ChangePin'));
 const Kyc = lazy(() => import('./pages/account/Kyc'));
+const Legal = lazy(() => import('./pages/Legal'));
 
 // Back-office
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
@@ -105,8 +106,21 @@ function useIsDesktop() {
 
 function Root() {
   const { session, loading, profile, unlocked, recovery } = useAuth();
+  const { pathname } = useLocation();
   const isDesktop = useIsDesktop();
   const online = useOnline();
+
+  // Pages légales : lisibles par tout le monde, connecté ou non
+  if (pathname.startsWith('/legal')) {
+    return (
+      <Suspense fallback={<FullScreenLoader />}>
+        <Routes>
+          <Route path="/legal/:doc" element={<Legal />} />
+          <Route path="*" element={<Navigate to="/legal/cgu" replace />} />
+        </Routes>
+      </Suspense>
+    );
+  }
 
   // Un administrateur n'a que le back-office (pas de portefeuille ni de cartes), après déverrouillage par PIN.
   // (La base refuse de toute façon les lectures et actions admin aux autres comptes.)
