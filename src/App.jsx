@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PinPromptProvider, ToastProvider } from './context/Overlays';
 import AppShell from './components/AppShell';
@@ -33,6 +33,15 @@ const Notifications = lazy(() => import('./pages/Notifications'));
 const Settings = lazy(() => import('./pages/account/Settings'));
 const Profile = lazy(() => import('./pages/account/Profile'));
 const ChangePin = lazy(() => import('./pages/account/ChangePin'));
+const Kyc = lazy(() => import('./pages/account/Kyc'));
+
+// Back-office
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
+const AdminUsers = lazy(() => import('./pages/admin/Users'));
+const AdminUserDetail = lazy(() => import('./pages/admin/UserDetail'));
+const AdminKyc = lazy(() => import('./pages/admin/KycReview'));
+const AdminTransactions = lazy(() => import('./pages/admin/Transactions'));
 
 function AppRoutes() {
   const { session, profile, profileError, loading, recovery, unlocked } = useAuth();
@@ -75,6 +84,7 @@ function AppRoutes() {
       <Route path="/notifications" element={<Notifications />} />
       <Route path="/profile" element={<Profile />} />
       <Route path="/security/pin" element={<ChangePin />} />
+      <Route path="/kyc" element={<Kyc />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
@@ -94,9 +104,31 @@ function useIsDesktop() {
 }
 
 function Root() {
-  const { session, loading } = useAuth();
+  const { session, loading, profile, unlocked, recovery } = useAuth();
+  const { pathname } = useLocation();
   const isDesktop = useIsDesktop();
   const online = useOnline();
+
+  // Back-office : administrateurs uniquement, après déverrouillage par PIN, en pleine largeur.
+  // (La base refuse de toute façon les lectures et actions admin aux autres comptes.)
+  if (session && !recovery && unlocked && profile?.role === 'ADMIN' && pathname.startsWith('/admin')) {
+    return (
+      <ToastProvider>
+        <Suspense fallback={<FullScreenLoader />}>
+          <Routes>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="users/:id" element={<AdminUserDetail />} />
+              <Route path="kyc" element={<AdminKyc />} />
+              <Route path="transactions" element={<AdminTransactions />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/admin" replace />} />
+          </Routes>
+        </Suspense>
+      </ToastProvider>
+    );
+  }
 
   // Visiteur non connecté sur ordinateur : présentation et formulaires en pleine largeur
   if (isConfigured && !loading && !session && isDesktop) {

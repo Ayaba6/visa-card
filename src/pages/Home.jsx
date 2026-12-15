@@ -120,6 +120,19 @@ export default function Home() {
         </Link>
       )}
 
+      {profile?.kyc_status === 'UNVERIFIED' && (
+        <Link
+          to="/kyc"
+          className="mx-5 mt-4 flex items-center justify-between gap-3 text-sm bg-white border border-amber-100 rounded-2xl px-4 py-3"
+        >
+          <span>
+            <span className="block font-semibold text-slate-900">Vérifiez votre identité</span>
+            <span className="block text-xs text-slate-500">CNIB ou passeport + selfie, nécessaires pour créer une carte.</span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-amber-600 shrink-0" />
+        </Link>
+      )}
+
       {settings?.simulation_mode && (
         <p className="mx-5 mt-4 text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
           Mode démo : les dépôts Mobile Money et paiements par carte sont simulés.

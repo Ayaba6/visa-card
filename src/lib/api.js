@@ -14,6 +14,10 @@ const ERROR_MAP = [
 
 export function humanError(err) {
   const msg = err?.message || String(err || 'Erreur inconnue');
+  // Le serveur peut répondre sans message lisible (ex. « {} » pendant un redémarrage de Supabase)
+  if (!msg || msg === '{}' || err?.status >= 500) {
+    return 'Le serveur est momentanément indisponible. Réessayez dans un instant.';
+  }
   for (const [re, text] of ERROR_MAP) if (re.test(msg)) return text;
   return msg;
 }
@@ -91,4 +95,56 @@ export const api = {
   revealCard: (cardId, pin) => rpc('reveal_card', { p_card_id: cardId, p_pin: pin }),
   simulatePayment: (cardId, merchant, amountUsd) =>
     rpc('simulate_card_payment', { p_card_id: cardId, p_merchant: merchant, p_amount_usd: amountUsd }),
+
+  // Vérification d'identité
+  latestKyc: () =>
+    select(supabase.from('kyc_submissions').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle()),
+  uploadKycFile: async (userId, name, blob) => {
+    const path = `${userId}/${Date.now()}-${name}.jpg`;
+    const { error } = await supabase.storage.from('kyc').upload(path, blob, { contentType: 'image/jpeg' });
+    if (error) throw new Error(humanError(error));
+    return path;
+  },
+  submitKyc: ({ docType, birthDate, front, back, selfie }) =>
+    rpc('submit_kyc', { p_doc_type: docType, p_birth_date: birthDate, p_front: front, p_back: back ?? null, p_selfie: selfie }),
+};
+
+/** Back-office : lectures autorisées par les règles « admin » de la base, actions via RPC journalisées. */
+export const adminApi = {
+  stats: () => rpc('admin_stats'),
+  users: (search = '') => {
+    let q = supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(100);
+    const s = search.trim().replace(/[%,()]/g, '');
+    if (s) q = q.or(`full_name.ilike.%${s}%,phone.ilike.%${s}%,email.ilike.%${s}%`);
+    return select(q);
+  },
+  user: (id) => select(supabase.from('profiles').select('*').eq('id', id).maybeSingle()),
+  userCards: (id) => select(supabase.from('cards').select('*').eq('user_id', id).order('created_at', { ascending: false })),
+  transactions: ({ userId, type, reference, limit = 100 } = {}) => {
+    let q = supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(limit);
+    if (userId) q = q.eq('user_id', userId);
+    if (type) q = q.eq('type', type);
+    if (reference) q = q.ilike('reference', `%${reference.trim()}%`);
+    return select(q);
+  },
+  kycList: (status = 'PENDING') =>
+    select(
+      supabase
+        .from('kyc_submissions')
+        .select('*, profile:profiles!kyc_submissions_user_id_fkey(full_name, phone, email)')
+        .eq('status', status)
+        .order('created_at', { ascending: status === 'PENDING' })
+        .limit(100),
+    ),
+  userKyc: (id) =>
+    select(supabase.from('kyc_submissions').select('*').eq('user_id', id).order('created_at', { ascending: false })),
+  kycImage: async (path) => {
+    if (!path) return null;
+    const { data, error } = await supabase.storage.from('kyc').createSignedUrl(path, 600);
+    if (error) throw new Error(humanError(error));
+    return data.signedUrl;
+  },
+  reviewKyc: (id, approve, reason) => rpc('admin_review_kyc', { p_submission: id, p_approve: approve, p_reason: reason ?? null }),
+  setUserStatus: (id, suspend, reason) =>
+    rpc('admin_set_user_status', { p_user: id, p_suspend: suspend, p_reason: reason ?? null }),
 };

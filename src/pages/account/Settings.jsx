@@ -12,6 +12,7 @@ import {
   ChevronRight,
   ShieldAlert,
   Smartphone,
+  LayoutDashboard,
 } from 'lucide-react';
 import InstallSheet from '../../components/InstallSheet';
 import { useInstallPrompt } from '../../lib/pwa';
@@ -82,7 +83,7 @@ export default function Settings() {
 
         <Group title="Compte">
           <Item icon={UserRound} label="Informations personnelles" sub="Nom, téléphone" onClick={() => navigate('/profile')} />
-          <Item icon={BadgeCheck} label="Vérification d'identité" sub={kyc.label} onClick={() => setSheet('kyc')} />
+          <Item icon={BadgeCheck} label="Vérification d'identité" sub={kyc.label} onClick={() => navigate('/kyc')} />
           <Item icon={Bell} label="Notifications" onClick={() => navigate('/notifications')} />
           {!installed && (
             <Item icon={Smartphone} label="Installer l'application" sub="Sur votre écran d'accueil" onClick={() => setSheet('install')} />
@@ -103,6 +104,12 @@ export default function Settings() {
           />
         </Group>
 
+        {profile?.role === 'ADMIN' && (
+          <Group title="Administration">
+            <Item icon={LayoutDashboard} label="Back-office" sub="Utilisateurs, vérifications, transactions" onClick={() => navigate('/admin')} />
+          </Group>
+        )}
+
         <Group title="Aide">
           <Item icon={HelpCircle} label="Centre d'aide" onClick={() => setSheet('help')} />
           <Item icon={FileText} label="Conditions d'utilisation" onClick={() => setSheet('terms')} />
@@ -118,15 +125,6 @@ export default function Settings() {
       <PasswordSheet open={sheet === 'password'} onClose={() => setSheet(null)} />
       <InstallSheet open={sheet === 'install'} onClose={() => setSheet(null)} />
 
-      <Sheet open={sheet === 'kyc'} onClose={() => setSheet(null)} title="Vérification d'identité">
-        <p className="text-sm text-slate-600">
-          La vérification (pièce d'identité + selfie) permettra d'augmenter vos plafonds. Elle sera disponible
-          prochainement.
-        </p>
-        <Button variant="outline" className="w-full mt-5" onClick={() => setSheet(null)}>
-          Compris
-        </Button>
-      </Sheet>
 
       <Sheet open={sheet === 'help'} onClose={() => setSheet(null)} title="Centre d'aide">
         <div className="space-y-4 text-sm text-slate-600">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Tag, User } from 'lucide-react';
+import { BadgeCheck, Check, Tag, User } from 'lucide-react';
 import { AmountChips, Button, Field, Notice, SummaryRow } from '../../components/ui';
 import CardVisual from '../../components/CardVisual';
 import { CARD_THEMES } from '../../lib/cardThemes';
@@ -71,6 +71,32 @@ export default function CreateCard() {
       setError(res.error);
     }
   };
+
+  if (settings?.kyc_required_for_cards && profile?.kyc_status !== 'VERIFIED') {
+    const pending = profile?.kyc_status === 'PENDING';
+    return (
+      <FormPage title="Nouvelle carte virtuelle">
+        <div className="flex flex-col items-center text-center pt-10 px-4">
+          <span className="w-16 h-16 rounded-3xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <BadgeCheck className="w-8 h-8" />
+          </span>
+          <h2 className="text-xl font-extrabold text-slate-900 mt-5">
+            {pending ? 'Vérification en cours' : 'Vérifiez votre identité'}
+          </h2>
+          <p className="text-sm text-slate-500 mt-2 max-w-[300px]">
+            {pending
+              ? 'Vous pourrez créer votre carte dès que vos documents seront validés.'
+              : 'Pour créer une carte, nous devons d’abord vérifier votre identité. Cela prend 2 minutes.'}
+          </p>
+          {!pending && (
+            <Button size="lg" className="w-full mt-8" onClick={() => navigate('/kyc')}>
+              Vérifier mon identité
+            </Button>
+          )}
+        </div>
+      </FormPage>
+    );
+  }
 
   return (
     <FormPage
