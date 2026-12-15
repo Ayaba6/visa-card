@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Zap,
@@ -17,6 +18,87 @@ import { Logo } from './auth/AuthLayout';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
 import { fcfa } from '../lib/format';
+import { Reveal, RotatingWord, useScrollLinked } from '../lib/motion';
+
+const ROTATING = ['Netflix', 'Amazon', 'AliExpress', 'Spotify', 'Canva', 'Udemy'];
+
+const STATEMENT =
+  'Plus besoin de compte bancaire pour payer en ligne. Votre Mobile Money suffit : rechargez, créez votre carte, payez. Vous gardez le contrôle à chaque instant.';
+
+/** Bandeau de grands mots qui glissent horizontalement au rythme du défilement. */
+function ScrollBand({ scrollerRef }) {
+  const ref = useRef(null);
+  useScrollLinked(scrollerRef, ref, (p, el) => {
+    const [a, b] = el.children;
+    a.style.transform = `translateX(${-p * 30}%)`;
+    b.style.transform = `translateX(${-30 + p * 30}%)`;
+  });
+  const words = ['Payez', 'Rechargez', 'Gelez', 'Envoyez', 'Contrôlez'];
+  const row = (outline) =>
+    [...words, ...words].map((w, i) => (
+      <span key={i} className="flex items-center gap-8 shrink-0">
+        <span className={outline ? 'text-transparent [-webkit-text-stroke:2px_#10b981]' : 'text-emerald-950'}>{w}</span>
+        <span className="w-4 h-4 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
+      </span>
+    ));
+  return (
+    <div ref={ref} className="overflow-hidden py-14 select-none" aria-hidden="true">
+      <div className="flex gap-8 text-6xl lg:text-8xl font-extrabold tracking-tight whitespace-nowrap will-change-transform">{row(false)}</div>
+      <div className="flex gap-8 text-6xl lg:text-8xl font-extrabold tracking-tight whitespace-nowrap mt-4 will-change-transform">{row(true)}</div>
+    </div>
+  );
+}
+
+/** Phrase dont les mots s'éclairent un à un pendant le défilement. */
+function ScrollStatement({ scrollerRef }) {
+  const ref = useRef(null);
+  const words = STATEMENT.split(' ');
+  useScrollLinked(scrollerRef, ref, (p, el) => {
+    // La phrase s'éclaire entre 20 % et 60 % de son trajet dans l'écran
+    const lit = Math.round(Math.min(1, Math.max(0, (p - 0.2) / 0.4)) * words.length);
+    el.querySelectorAll('[data-w]').forEach((w, i) => {
+      w.style.color = i < lit ? '#022c22' : '#cbd5e1';
+    });
+  });
+  return (
+    <section className="py-24">
+      <p ref={ref} className="max-w-4xl mx-auto px-6 text-3xl lg:text-5xl font-extrabold leading-[1.2] tracking-tight text-emerald-950">
+        {words.map((w, i) => (
+          <span key={i} data-w className="transition-colors duration-300">
+            {w}{' '}
+          </span>
+        ))}
+      </p>
+    </section>
+  );
+}
+
+/** Étapes reliées par une ligne qui se remplit au défilement. */
+function Steps({ scrollerRef }) {
+  const ref = useRef(null);
+  useScrollLinked(scrollerRef, ref, (p, el) => {
+    const fill = el.querySelector('[data-fill]');
+    if (fill) fill.style.transform = `scaleX(${Math.min(1, Math.max(0, (p - 0.25) / 0.35))})`;
+  });
+  return (
+    <div ref={ref} className="relative">
+      <div className="hidden md:block absolute top-9 left-[16%] right-[16%] h-1 rounded-full bg-emerald-100" aria-hidden="true">
+        <div data-fill className="h-full rounded-full bg-emerald-500 origin-left scale-x-0 transition-transform duration-200" />
+      </div>
+      <div className="relative grid md:grid-cols-3 gap-6">
+        {STEPS.map((step, i) => (
+          <Reveal key={step.title} delay={i * 150} className="text-center">
+            <span className="mx-auto w-[72px] h-[72px] rounded-full bg-white border-4 border-emerald-500 text-emerald-700 text-2xl font-extrabold flex items-center justify-center shadow-lg shadow-emerald-900/10">
+              {i + 1}
+            </span>
+            <h3 className="text-lg font-bold mt-5">{step.title}</h3>
+            <p className="text-slate-500 mt-2 leading-relaxed max-w-xs mx-auto">{step.text}</p>
+          </Reveal>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const HERO_CARDS = [
   { label: 'Abonnements', brand: 'MASTERCARD', holder_name: 'AWA OUEDRAOGO', last4: '7730', balance_usd: 38, color: 'midnight', expiry_month: 3, expiry_year: 2029 },
@@ -67,11 +149,11 @@ function Section({ id, eyebrow, title, subtitle, children, className = '' }) {
   return (
     <section id={id} className={`scroll-mt-20 py-20 ${className}`}>
       <div className="max-w-6xl mx-auto px-6">
-        <div className="max-w-2xl">
+        <Reveal className="max-w-2xl">
           {eyebrow && <p className="text-sm font-bold uppercase tracking-widest text-emerald-600">{eyebrow}</p>}
           <h2 className="text-3xl lg:text-4xl font-extrabold text-slate-900 mt-2 leading-tight">{title}</h2>
           {subtitle && <p className="text-lg text-slate-500 mt-3">{subtitle}</p>}
-        </div>
+        </Reveal>
         <div className="mt-12">{children}</div>
       </div>
     </section>
@@ -94,11 +176,28 @@ function PriceRow({ label, value }) {
 export default function Landing() {
   const { data: s } = useLoad(() => api.settings(), []);
   const { installed, canPrompt, install } = useInstallPrompt();
+  const scrollerRef = useRef(null);
+  const progressRef = useRef(null);
+  const heroCardsRef = useRef(null);
+
+  // Barre de progression de lecture en haut de page
+  useScrollLinked(scrollerRef, progressRef, (_, el) => {
+    const s = scrollerRef.current;
+    const p = s.scrollTop / Math.max(1, s.scrollHeight - s.clientHeight);
+    el.style.transform = `scaleX(${p})`;
+  });
+  // Les cartes de l'accueil s'écartent et pivotent quand on descend
+  useScrollLinked(scrollerRef, heroCardsRef, (p, el) => {
+    const [back, front] = el.children;
+    back.style.transform = `translateY(${-p * 120}px) rotate(${8 + p * 10}deg)`;
+    front.style.transform = `translateY(${p * 60}px) rotate(${-4 - p * 8}deg)`;
+  });
 
   return (
-    <div className="h-[100dvh] overflow-y-auto bg-white text-slate-900 scroll-smooth">
+    <div ref={scrollerRef} className="h-[100dvh] overflow-y-auto overflow-x-hidden bg-white text-slate-900 scroll-smooth">
       {/* Navigation */}
       <header className="sticky top-0 z-30 bg-white/85 backdrop-blur border-b border-slate-100">
+        <div ref={progressRef} className="absolute left-0 right-0 bottom-0 h-0.5 bg-emerald-500 origin-left scale-x-0" aria-hidden="true" />
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
           <Logo />
           <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
@@ -138,17 +237,19 @@ export default function Landing() {
         <span className="absolute -bottom-48 -left-32 w-[420px] h-[420px] rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="relative max-w-6xl mx-auto px-6 py-20 lg:py-28 grid lg:grid-cols-2 gap-16 items-center">
           <div>
-            <p className="inline-flex items-center gap-2 text-sm font-semibold bg-white/10 rounded-full px-4 py-1.5 text-emerald-200">
+            <p className="inline-flex items-center gap-2 text-sm font-semibold bg-white/10 rounded-full px-4 py-1.5 text-emerald-200 animate-fade-up">
               🇧🇫 Pensé pour le Burkina Faso
             </p>
-            <h1 className="text-5xl lg:text-6xl font-extrabold leading-[1.05] mt-6">
-              Payez en ligne partout, <span className="text-emerald-300">avec votre Mobile Money.</span>
+            <h1 className="text-5xl lg:text-6xl font-extrabold leading-[1.1] mt-6 animate-fade-up [animation-delay:120ms]">
+              Payez sur <RotatingWord words={ROTATING} className="text-amber-300" />
+              <br />
+              <span className="text-emerald-300">avec votre Mobile Money.</span>
             </h1>
-            <p className="text-lg text-emerald-50/80 mt-6 max-w-xl">
+            <p className="text-lg text-emerald-50/80 mt-6 max-w-xl animate-fade-up [animation-delay:240ms]">
               Kodapay vous donne une carte Visa ou Mastercard virtuelle en dollars, rechargeable avec Orange Money,
               Moov Money ou Wave. Abonnements, achats, services en ligne : tout devient possible.
             </p>
-            <div className="flex flex-wrap gap-3 mt-8">
+            <div className="flex flex-wrap gap-3 mt-8 animate-fade-up [animation-delay:360ms]">
               <Link
                 to="/register"
                 className="h-14 px-7 rounded-2xl bg-emerald-400 text-emerald-950 font-bold flex items-center gap-2 hover:bg-emerald-300 transition"
@@ -159,7 +260,7 @@ export default function Landing() {
                 J’ai déjà un compte
               </Link>
             </div>
-            <div className="flex flex-wrap gap-2 mt-8 text-sm">
+            <div className="flex flex-wrap gap-2 mt-8 text-sm animate-fade-up [animation-delay:480ms]">
               {['Orange Money', 'Moov Money', 'Wave'].map((op) => (
                 <span key={op} className="px-3 py-1.5 rounded-full bg-white/10 text-emerald-50/90">
                   {op}
@@ -168,28 +269,37 @@ export default function Landing() {
             </div>
           </div>
 
-          <div className="relative h-[380px] hidden md:block">
-            <div className="absolute w-[400px] right-6 top-0 rotate-[8deg] opacity-90">
-              <CardVisual card={HERO_CARDS[0]} />
+          {/* Le flottement (CSS) et le déplacement au scroll (JS) sont sur deux éléments distincts */}
+          <div ref={heroCardsRef} className="relative h-[380px] hidden md:block animate-fade-up [animation-delay:300ms]">
+            <div className="absolute w-[400px] right-6 top-0 rotate-[8deg] opacity-90 will-change-transform">
+              <div className="animate-float-slow">
+                <CardVisual card={HERO_CARDS[0]} />
+              </div>
             </div>
-            <div className="absolute w-[420px] right-24 top-28 -rotate-[4deg] shadow-2xl rounded-[22px]">
-              <CardVisual card={HERO_CARDS[1]} />
+            <div className="absolute w-[420px] right-24 top-28 -rotate-[4deg] will-change-transform">
+              <div className="animate-float [animation-delay:-3s] shadow-2xl shadow-black/40 rounded-[22px]">
+                <CardVisual card={HERO_CARDS[1]} />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Marchands */}
-      <div className="border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-wrap items-center justify-center gap-x-10 gap-y-3">
-          <span className="text-sm text-slate-400 font-medium">Utilisable sur :</span>
-          {MERCHANTS.map((m) => (
-            <span key={m} className="text-lg font-bold text-slate-300">
-              {m}
-            </span>
-          ))}
+      {/* Marchands : défilement continu, pause au survol */}
+      <div className="border-b border-slate-100 py-7 overflow-hidden group">
+        <p className="text-center text-sm text-slate-400 font-medium mb-4">Utilisable sur vos services préférés</p>
+        <div className="relative [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
+          <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused]">
+            {[...MERCHANTS, ...MERCHANTS].map((m, i) => (
+              <span key={i} className="mx-10 text-2xl font-extrabold text-slate-300 hover:text-emerald-600 transition-colors" aria-hidden={i >= MERCHANTS.length}>
+                {m}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
+
+      <ScrollStatement scrollerRef={scrollerRef} />
 
       {/* Fonctionnalités */}
       <Section
@@ -199,29 +309,27 @@ export default function Landing() {
         subtitle="Une application simple, pensée pour le Mobile Money."
       >
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {FEATURES.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="rounded-3xl border border-slate-100 bg-slate-50/60 p-7 hover:border-emerald-200 hover:bg-emerald-50/40 transition">
-              <span className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center">
+          {FEATURES.map(({ icon: Icon, title, text }, i) => (
+            <Reveal
+              key={title}
+              delay={(i % 3) * 120}
+              className="group rounded-3xl border border-slate-100 bg-slate-50/60 p-7 hover:border-emerald-200 hover:bg-emerald-50/40 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-900/5"
+            >
+              <span className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
                 <Icon className="w-6 h-6" />
               </span>
               <h3 className="text-lg font-bold mt-5">{title}</h3>
               <p className="text-slate-500 mt-2 leading-relaxed">{text}</p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </Section>
 
+      <ScrollBand scrollerRef={scrollerRef} />
+
       {/* Comment ça marche */}
       <Section id="comment" eyebrow="Comment ça marche" title="Votre première carte en 3 étapes" className="bg-slate-50">
-        <div className="grid md:grid-cols-3 gap-6">
-          {STEPS.map((step, i) => (
-            <div key={step.title} className="relative rounded-3xl bg-white border border-slate-100 p-7">
-              <span className="text-5xl font-extrabold text-emerald-100">0{i + 1}</span>
-              <h3 className="text-lg font-bold mt-2">{step.title}</h3>
-              <p className="text-slate-500 mt-2 leading-relaxed">{step.text}</p>
-            </div>
-          ))}
-        </div>
+        <Steps scrollerRef={scrollerRef} />
       </Section>
 
       {/* Tarifs */}
@@ -232,7 +340,7 @@ export default function Landing() {
         subtitle="Pas d’abonnement, pas de frais cachés : vous voyez toujours le total avant de valider."
       >
         <div className="grid lg:grid-cols-2 gap-8 items-start">
-          <div className="rounded-3xl border border-slate-100 p-8 shadow-sm">
+          <Reveal from="left" className="rounded-3xl border border-slate-100 p-8 shadow-sm">
             <h3 className="text-xl font-bold">Carte virtuelle</h3>
             <ul className="mt-4">
               <PriceRow label="Création d’une carte" value={s ? fcfa(s.card_creation_fee_fcfa) : '—'} />
@@ -241,8 +349,8 @@ export default function Landing() {
               <PriceRow label="Taux de conversion" value={s ? `1 USD = ${Number(s.usd_rate_fcfa)} FCFA` : '—'} />
               <PriceRow label="Gel / dégel de la carte" value="Gratuit" />
             </ul>
-          </div>
-          <div className="rounded-3xl border border-slate-100 p-8 shadow-sm">
+          </Reveal>
+          <Reveal from="right" delay={120} className="rounded-3xl border border-slate-100 p-8 shadow-sm">
             <h3 className="text-xl font-bold">Solde Kodapay</h3>
             <ul className="mt-4">
               <PriceRow label="Ouverture du compte" value="Gratuit" />
@@ -254,21 +362,23 @@ export default function Landing() {
               />
               <PriceRow label="Nombre de cartes" value={s ? `Jusqu’à ${s.max_active_cards}` : '—'} />
             </ul>
-          </div>
+          </Reveal>
         </div>
       </Section>
 
       {/* FAQ */}
       <Section id="faq" eyebrow="FAQ" title="Questions fréquentes" className="bg-slate-50">
         <div className="max-w-3xl space-y-3">
-          {FAQ.map(({ q, a }) => (
-            <details key={q} className="group rounded-2xl bg-white border border-slate-100 px-6 py-5 open:shadow-sm">
-              <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-semibold text-slate-900">
-                {q}
-                <ChevronDown className="w-5 h-5 text-slate-400 transition group-open:rotate-180 shrink-0" />
-              </summary>
-              <p className="text-slate-500 mt-3 leading-relaxed">{a}</p>
-            </details>
+          {FAQ.map(({ q, a }, i) => (
+            <Reveal key={q} delay={i * 80}>
+              <details className="group rounded-2xl bg-white border border-slate-100 px-6 py-5 open:shadow-sm">
+                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none font-semibold text-slate-900">
+                  {q}
+                  <ChevronDown className="w-5 h-5 text-slate-400 transition group-open:rotate-180 shrink-0" />
+                </summary>
+                <p className="text-slate-500 mt-3 leading-relaxed">{a}</p>
+              </details>
+            </Reveal>
           ))}
         </div>
       </Section>
@@ -276,8 +386,8 @@ export default function Landing() {
       {/* Appel à l'action */}
       <section className="py-20">
         <div className="max-w-6xl mx-auto px-6">
-          <div className="rounded-[36px] bg-emerald-600 text-white px-10 py-14 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 relative overflow-hidden">
-            <span className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-white/10" />
+          <Reveal from="scale" className="rounded-[36px] bg-emerald-600 text-white px-10 py-14 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 relative overflow-hidden">
+            <span className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-white/10 animate-float-slow" />
             <div className="relative">
               <h2 className="text-3xl lg:text-4xl font-extrabold">Prêt à payer en ligne ?</h2>
               <p className="text-emerald-50/90 mt-2 text-lg">Créez votre compte et votre première carte en quelques minutes.</p>
@@ -288,7 +398,7 @@ export default function Landing() {
             >
               Créer mon compte <ArrowRight className="w-5 h-5" />
             </Link>
-          </div>
+          </Reveal>
         </div>
       </section>
 
