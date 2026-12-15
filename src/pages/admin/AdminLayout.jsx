@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, BadgeCheck, ArrowLeftRight, ArrowLeft, Menu, X, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, BadgeCheck, ArrowLeftRight, Menu, X, LogOut } from 'lucide-react';
 import { Logo } from '../auth/AuthLayout';
 import { Button, Field } from '../../components/ui';
 import { adminApi } from '../../lib/api';
@@ -51,13 +51,7 @@ function SidebarContent({ stats, onNavigate }) {
           </NavLink>
         ))}
       </nav>
-      <div className="p-3 space-y-1 border-t border-white/10">
-        <Link
-          to="/"
-          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-emerald-100/65 hover:bg-white/5 hover:text-white"
-        >
-          <ArrowLeft className="w-[18px] h-[18px]" /> Retour à l’app
-        </Link>
+      <div className="p-3 border-t border-white/10">
         <div className="flex items-center gap-3 px-3 py-2.5">
           <span className="w-9 h-9 rounded-full bg-emerald-400 text-emerald-950 text-sm font-extrabold flex items-center justify-center shrink-0">
             {initials(profile?.full_name || user?.email)}

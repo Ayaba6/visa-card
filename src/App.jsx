@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PinPromptProvider, ToastProvider } from './context/Overlays';
 import AppShell from './components/AppShell';
@@ -43,12 +43,8 @@ const AdminUserDetail = lazy(() => import('./pages/admin/UserDetail'));
 const AdminKyc = lazy(() => import('./pages/admin/KycReview'));
 const AdminTransactions = lazy(() => import('./pages/admin/Transactions'));
 
-// Pages où l'on se trouve juste après s'être connecté
-const AUTH_PATHS = ['/login', '/register', '/welcome', '/forgot-password'];
-
 function AppRoutes() {
   const { session, profile, profileError, loading, recovery, unlocked } = useAuth();
-  const { pathname } = useLocation();
 
   if (!isConfigured) {
     return <SetupError message="Les clés Supabase sont absentes du fichier .env.local." />;
@@ -89,11 +85,7 @@ function AppRoutes() {
       <Route path="/profile" element={<Profile />} />
       <Route path="/security/pin" element={<ChangePin />} />
       <Route path="/kyc" element={<Kyc />} />
-      {/* Juste après la connexion, un administrateur arrive sur son tableau de bord */}
-      <Route
-        path="*"
-        element={<Navigate to={profile.role === 'ADMIN' && AUTH_PATHS.includes(pathname) ? '/admin' : '/'} replace />}
-      />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
@@ -113,13 +105,12 @@ function useIsDesktop() {
 
 function Root() {
   const { session, loading, profile, unlocked, recovery } = useAuth();
-  const { pathname } = useLocation();
   const isDesktop = useIsDesktop();
   const online = useOnline();
 
-  // Back-office : administrateurs uniquement, après déverrouillage par PIN, en pleine largeur.
+  // Un administrateur n'a que le back-office (pas de portefeuille ni de cartes), après déverrouillage par PIN.
   // (La base refuse de toute façon les lectures et actions admin aux autres comptes.)
-  if (session && !recovery && unlocked && profile?.role === 'ADMIN' && pathname.startsWith('/admin')) {
+  if (session && !recovery && unlocked && profile?.role === 'ADMIN') {
     return (
       <ToastProvider>
         <Suspense fallback={<FullScreenLoader />}>

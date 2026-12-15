@@ -12,7 +12,6 @@ import {
   ChevronRight,
   ShieldAlert,
   Smartphone,
-  LayoutDashboard,
 } from 'lucide-react';
 import InstallSheet from '../../components/InstallSheet';
 import { useInstallPrompt } from '../../lib/pwa';
@@ -103,12 +102,6 @@ export default function Settings() {
             }}
           />
         </Group>
-
-        {profile?.role === 'ADMIN' && (
-          <Group title="Administration">
-            <Item icon={LayoutDashboard} label="Back-office" sub="Utilisateurs, vérifications, transactions" onClick={() => navigate('/admin')} />
-          </Group>
-        )}
 
         <Group title="Aide">
           <Item icon={HelpCircle} label="Centre d'aide" onClick={() => setSheet('help')} />
