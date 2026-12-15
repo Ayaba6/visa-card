@@ -43,8 +43,12 @@ const AdminUserDetail = lazy(() => import('./pages/admin/UserDetail'));
 const AdminKyc = lazy(() => import('./pages/admin/KycReview'));
 const AdminTransactions = lazy(() => import('./pages/admin/Transactions'));
 
+// Pages où l'on se trouve juste après s'être connecté
+const AUTH_PATHS = ['/login', '/register', '/welcome', '/forgot-password'];
+
 function AppRoutes() {
   const { session, profile, profileError, loading, recovery, unlocked } = useAuth();
+  const { pathname } = useLocation();
 
   if (!isConfigured) {
     return <SetupError message="Les clés Supabase sont absentes du fichier .env.local." />;
@@ -85,7 +89,11 @@ function AppRoutes() {
       <Route path="/profile" element={<Profile />} />
       <Route path="/security/pin" element={<ChangePin />} />
       <Route path="/kyc" element={<Kyc />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Juste après la connexion, un administrateur arrive sur son tableau de bord */}
+      <Route
+        path="*"
+        element={<Navigate to={profile.role === 'ADMIN' && AUTH_PATHS.includes(pathname) ? '/admin' : '/'} replace />}
+      />
     </Routes>
   );
 }

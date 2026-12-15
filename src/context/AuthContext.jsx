@@ -108,13 +108,18 @@ export function AuthProvider({ children }) {
     await supabase.auth.signOut();
   }, [setUnlocked]);
 
+  // Après un changement de compte, l'ancien profil reste en mémoire jusqu'au rechargement :
+  // on ne l'expose jamais pour un autre utilisateur (sinon son rôle s'appliquerait au nouveau compte).
+  const currentProfile = profile && profile.id === userId ? profile : null;
+  const profilePending = !!userId && !currentProfile && !profileError;
+
   const value = useMemo(
     () => ({
       session,
       user: session?.user ?? null,
-      profile,
+      profile: currentProfile,
       settings,
-      loading,
+      loading: loading || profilePending,
       profileError,
       recovery,
       setRecovery,
@@ -123,7 +128,7 @@ export function AuthProvider({ children }) {
       refreshProfile,
       signOut,
     }),
-    [session, profile, settings, loading, profileError, recovery, unlocked, setUnlocked, refreshProfile, signOut],
+    [session, currentProfile, settings, loading, profilePending, profileError, recovery, unlocked, setUnlocked, refreshProfile, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
