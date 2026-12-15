@@ -1,17 +1,18 @@
 /*
  * Textes légaux de Kodapay — PROJET À FAIRE VALIDER PAR UN JURISTE.
- * Les informations de la société sont regroupées ici : complétez les champs « À compléter ».
+ * Les informations de la société sont regroupées ici (COMPANY).
  */
 
 export const COMPANY = {
   name: 'Kodalink',
-  legalForm: 'Entreprise individuelle', // à mettre à jour après la transformation en SASU
-  rccm: 'À compléter',
-  ifu: 'À compléter',
-  address: 'À compléter, Ouagadougou, Burkina Faso',
-  director: 'À compléter',
-  email: 'À compléter',
-  phone: 'À compléter',
+  // Source : extrait RCCM et certificat IFU du 25/11/2025
+  legalForm: 'Entreprise individuelle (personne physique)', // à mettre à jour après la transformation en SASU
+  rccm: 'BF-OUA-01-2025-A10-18846',
+  ifu: '00292049K',
+  address: 'Nouveau Secteur 17, Parcelle 04, Lot 09, Section DW, 02 BP 5533 Ouagadougou 02, Burkina Faso',
+  director: 'Ramodgwende Romaric Compaoré',
+  email: 'compaoreromaric4@gmail.com',
+  phone: '+226 70 18 99 12',
   host: 'Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis',
   database: 'Supabase Inc., San Francisco, CA, États-Unis',
 };
