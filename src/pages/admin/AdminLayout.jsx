@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, BadgeCheck, ArrowLeftRight, Menu, X, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, BadgeCheck, ArrowLeftRight, Menu, X, LogOut, MessageSquareText } from 'lucide-react';
 import { Logo } from '../auth/AuthLayout';
 import { Button, Field } from '../../components/ui';
 import { adminApi } from '../../lib/api';
@@ -13,6 +13,7 @@ const NAV = [
   { to: '/admin/users', label: 'Utilisateurs', icon: Users },
   { to: '/admin/kyc', label: 'Vérifications', icon: BadgeCheck, badge: 'pending_kyc' },
   { to: '/admin/transactions', label: 'Transactions', icon: ArrowLeftRight },
+  { to: '/admin/feedback', label: 'Retours clients', icon: MessageSquareText, badge: 'feedback_new' },
 ];
 
 function SidebarContent({ stats, onNavigate }) {

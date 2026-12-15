@@ -13,8 +13,12 @@ import {
   ShieldAlert,
   Smartphone,
   ShieldCheck,
+  MessageCircle,
+  Star,
 } from 'lucide-react';
 import InstallSheet from '../../components/InstallSheet';
+import FeedbackSheet from '../../components/FeedbackSheet';
+import { SUPPORT_WHATSAPP_DISPLAY, supportMessage, whatsappLink } from '../../lib/support';
 import { useInstallPrompt } from '../../lib/pwa';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/Overlays';
@@ -105,6 +109,13 @@ export default function Settings() {
         </Group>
 
         <Group title="Aide">
+          <Item
+            icon={MessageCircle}
+            label="Contacter le support"
+            sub={`WhatsApp · ${SUPPORT_WHATSAPP_DISPLAY}`}
+            onClick={() => window.open(whatsappLink(supportMessage({ email: user?.email })), '_blank', 'noopener')}
+          />
+          <Item icon={Star} label="Donner mon avis" sub="Note, problème ou idée : l’équipe lit tout" onClick={() => setSheet('feedback')} />
           <Item icon={HelpCircle} label="Centre d'aide" onClick={() => setSheet('help')} />
           <Item icon={FileText} label="Conditions d'utilisation" onClick={() => navigate('/legal/cgu')} />
           <Item icon={ShieldCheck} label="Confidentialité et mentions légales" onClick={() => navigate('/legal/confidentialite')} />
@@ -119,6 +130,7 @@ export default function Settings() {
 
       <PasswordSheet open={sheet === 'password'} onClose={() => setSheet(null)} />
       <InstallSheet open={sheet === 'install'} onClose={() => setSheet(null)} />
+      <FeedbackSheet open={sheet === 'feedback'} onClose={() => setSheet(null)} />
 
 
       <Sheet open={sheet === 'help'} onClose={() => setSheet(null)} title="Centre d'aide">

@@ -1,5 +1,6 @@
 import { Component } from 'react';
-import { RefreshCw, TriangleAlert } from 'lucide-react';
+import { RefreshCw, TriangleAlert, MessageCircle } from 'lucide-react';
+import { reportError, supportMessage, whatsappLink } from '../lib/support';
 
 /**
  * Filet de sécurité : si un écran plante, on affiche un message clair au lieu d'une page blanche.
@@ -14,6 +15,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error('Erreur non gérée :', error, info.componentStack);
+    if (import.meta.env.PROD) reportError(error);
   }
 
   render() {
@@ -43,6 +45,16 @@ export default class ErrorBoundary extends Component {
           >
             <RefreshCw className="w-4 h-4" /> Recharger
           </button>
+          {!outdated && (
+            <a
+              href={whatsappLink(supportMessage())}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700 hover:underline"
+            >
+              <MessageCircle className="w-4 h-4" /> Le problème continue ? Écrivez au support
+            </a>
+          )}
         </div>
       </div>
     );

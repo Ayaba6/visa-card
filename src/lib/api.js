@@ -105,6 +105,9 @@ export const api = {
     if (error) throw new Error(humanError(error));
     return path;
   },
+  sendFeedback: ({ kind, rating, message }) =>
+    rpc('submit_feedback', { p_kind: kind, p_rating: rating ?? null, p_message: message, p_page: window.location.pathname }),
+
   submitKyc: ({ docType, birthDate, front, back, selfie }) =>
     rpc('submit_kyc', { p_doc_type: docType, p_birth_date: birthDate, p_front: front, p_back: back ?? null, p_selfie: selfie }),
 };
@@ -147,6 +150,17 @@ export const adminApi = {
     return data.signedUrl;
   },
   reviewKyc: (id, approve, reason) => rpc('admin_review_kyc', { p_submission: id, p_approve: approve, p_reason: reason ?? null }),
+  feedback: (status = 'NOUVEAU') =>
+    select(
+      supabase
+        .from('feedback')
+        .select('*, profile:profiles!feedback_user_id_fkey(full_name, phone, email)')
+        .eq('status', status)
+        .order('created_at', { ascending: false })
+        .limit(100),
+    ),
+  setFeedbackStatus: (id, handled) => rpc('admin_set_feedback_status', { p_id: id, p_handled: handled }),
+  errors: () => select(supabase.from('app_errors').select('*').order('created_at', { ascending: false }).limit(100)),
   setUserStatus: (id, suspend, reason) =>
     rpc('admin_set_user_status', { p_user: id, p_suspend: suspend, p_reason: reason ?? null }),
 };

@@ -1,5 +1,7 @@
-import { Copy } from 'lucide-react';
+import { Copy, MessageCircle } from 'lucide-react';
 import Sheet from './Sheet';
+import { useAuth } from '../context/AuthContext';
+import { supportMessage, whatsappLink } from '../lib/support';
 import { describeTx } from '../lib/transactions';
 import { fcfa, usd, fullDate } from '../lib/format';
 import { useToast } from '../context/Overlays';
@@ -21,6 +23,7 @@ function Row({ label, children }) {
 
 export default function TransactionSheet({ tx, onClose, context = 'wallet' }) {
   const toast = useToast();
+  const { user } = useAuth();
   if (!tx) return null;
   const d = describeTx(tx, context);
   const Icon = d.icon;
@@ -65,6 +68,15 @@ export default function TransactionSheet({ tx, onClose, context = 'wallet' }) {
           </button>
         </Row>
       </div>
+
+      <a
+        href={whatsappLink(supportMessage({ email: user?.email, reference: tx.reference }))}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-4 h-12 rounded-2xl border border-slate-200 text-sm font-semibold text-slate-700 flex items-center justify-center gap-2 hover:bg-slate-50"
+      >
+        <MessageCircle className="w-4 h-4 text-emerald-600" /> Un problème avec cette opération ?
+      </a>
     </Sheet>
   );
 }

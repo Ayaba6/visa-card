@@ -43,6 +43,7 @@ const AdminUsers = lazy(() => import('./pages/admin/Users'));
 const AdminUserDetail = lazy(() => import('./pages/admin/UserDetail'));
 const AdminKyc = lazy(() => import('./pages/admin/KycReview'));
 const AdminTransactions = lazy(() => import('./pages/admin/Transactions'));
+const AdminFeedback = lazy(() => import('./pages/admin/Feedback'));
 
 function AppRoutes() {
   const { session, profile, profileError, loading, recovery, unlocked } = useAuth();
@@ -135,6 +136,7 @@ function Root() {
               <Route path="users/:id" element={<AdminUserDetail />} />
               <Route path="kyc" element={<AdminKyc />} />
               <Route path="transactions" element={<AdminTransactions />} />
+              <Route path="feedback" element={<AdminFeedback />} />
             </Route>
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
